@@ -2,6 +2,15 @@ server:
   port: 8080
 
 spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: identity-service
+              uri: lb://NEXORA-IDENTITY-SERVICE
+              predicates:
+                - Path=/api/v1/auth/**
   application:
     name: nexora-api-gateway
 

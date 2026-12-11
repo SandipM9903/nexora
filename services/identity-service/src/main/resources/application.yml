@@ -5,6 +5,16 @@ spring:
   application:
     name: nexora-identity-service
 
+  datasource:
+    url: jdbc:postgresql://localhost:5432/nexora_identity
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
 eureka:
   client:
     register-with-eureka: true

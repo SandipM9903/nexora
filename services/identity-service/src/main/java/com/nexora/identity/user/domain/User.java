@@ -47,8 +47,30 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+
+    //Hibernate creates the object and populates its fields from PostgreSQL.
     protected User() {
         // Required by JPA
+    }
+
+    //Your application provides the required values.
+    public User(String email, String firstName, String lastName){
+
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email cannot be empty");
+        }
+
+        if (firstName == null || firstName.isBlank()) {
+            throw new IllegalArgumentException("First name cannot be empty");
+        }
+
+        if (lastName == null || lastName.isBlank()) {
+            throw new IllegalArgumentException("Last name cannot be empty");
+        }
+
+        this.email = email;
+        this.firstName = firstName;
+        this.lastName = lastName;
     }
 
     public UUID getId() {

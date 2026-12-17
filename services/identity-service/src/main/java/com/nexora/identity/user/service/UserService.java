@@ -18,7 +18,9 @@ public class UserService {
     public User registerUser(String email, String firstName, String lastName){
         // 1. Check whether email already exists
         if(userRepository.findByEmail(email).isPresent()){
-            throw new IllegalArgumentException("Email Id already exist");
+            throw new IllegalArgumentException(
+                    "Email is already registered"
+            );
         }
 
         //2. Create the user object

@@ -1,6 +1,7 @@
 package com.nexora.identity.user.service;
 
 import com.nexora.identity.user.domain.User;
+import com.nexora.identity.user.exception.EmailAlreadyRegisteredException;
 import com.nexora.identity.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -96,7 +97,7 @@ public class UserServiceTest {
                         "Mondal"
                 )
         )
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(EmailAlreadyRegisteredException.class)
                 .hasMessage("Email is already registered");
 
         // Verify that save was never called

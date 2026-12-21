@@ -4,23 +4,19 @@ package com.nexora.identity.user.service;
 import com.nexora.identity.user.domain.User;
 import com.nexora.identity.user.exception.EmailAlreadyRegisteredException;
 import com.nexora.identity.user.repository.UserRepository;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
@@ -28,46 +24,43 @@ class UserServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private UserService userService;
 
     @Test
     void shouldRegisterUserSuccessfully() {
 
-        // Arrange
-        String email = "newuser@gmail.com";
-        String passwordHash = "$2a$12$exampleHashedPasswordForTesting";
-
-        User user = new User(
-                email,
-                "Sandip",
-                "Mondal",
-                passwordHash
-        );
+        String email = "sandip@gmail.com";
+        String firstName = "Sandip";
+        String lastName = "Mondal";
+        String rawPassword = "MyPassword@123";
+        String encodedPassword = "encoded-password-value";
 
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.empty());
 
-        when(userRepository.save(any(User.class)))
-                .thenReturn(user);
+        when(passwordEncoder.encode(rawPassword))
+                .thenReturn(encodedPassword);
 
-        // Act
-        User result = userService.registerUser(
+        User savedUser = new User(
                 email,
-                "Sandip",
-                "Mondal",
-                passwordHash
+                firstName,
+                lastName,
+                encodedPassword
         );
 
-        // Assert
-        assertThat(result).isNotNull();
-        assertThat(result.getEmail()).isEqualTo(email);
-        assertThat(result.getFirstName()).isEqualTo("Sandip");
-        assertThat(result.getLastName()).isEqualTo("Mondal");
-        assertThat(result.getPasswordHash()).isEqualTo(passwordHash);
+        when(userRepository.save(any(User.class)))
+                .thenReturn(savedUser);
 
-        // Verify repository interactions
-        verify(userRepository).findByEmail(email);
+        User result = userService.registerUser(
+                email,
+                firstName,
+                lastName,
+                rawPassword
+        );
 
         ArgumentCaptor<User> userCaptor =
                 ArgumentCaptor.forClass(User.class);
@@ -76,42 +69,48 @@ class UserServiceTest {
 
         User capturedUser = userCaptor.getValue();
 
-        assertThat(capturedUser.getEmail()).isEqualTo(email);
-        assertThat(capturedUser.getFirstName()).isEqualTo("Sandip");
-        assertThat(capturedUser.getLastName()).isEqualTo("Mondal");
-        assertThat(capturedUser.getPasswordHash()).isEqualTo(passwordHash);
+        assertThat(result.getEmail()).isEqualTo(email);
+        assertThat(capturedUser.getFirstName()).isEqualTo(firstName);
+        assertThat(capturedUser.getLastName()).isEqualTo(lastName);
+
+        assertThat(capturedUser.getPasswordHash())
+                .isEqualTo(encodedPassword);
+
+        assertThat(capturedUser.getPasswordHash())
+                .isNotEqualTo(rawPassword);
+
+        verify(passwordEncoder).encode(rawPassword);
+        verify(userRepository).findByEmail(email);
     }
 
     @Test
     void shouldThrowExceptionWhenEmailAlreadyExists() {
 
-        // Arrange
-        String email = "existing@gmail.com";
-        String passwordHash = "$2a$12$exampleHashedPasswordForTesting";
+        String email = "sandip@gmail.com";
+        String rawPassword = "MyPassword@123";
 
         User existingUser = new User(
                 email,
                 "Existing",
                 "User",
-                passwordHash
+                "existing-password-hash"
         );
 
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(existingUser));
 
-        // Act & Assert
         assertThatThrownBy(() ->
                 userService.registerUser(
                         email,
                         "Sandip",
                         "Mondal",
-                        passwordHash
+                        rawPassword
                 )
         )
                 .isInstanceOf(EmailAlreadyRegisteredException.class)
                 .hasMessage("Email is already registered");
 
-        // Verify that save was never called
+        verify(passwordEncoder, never()).encode(anyString());
         verify(userRepository, never()).save(any(User.class));
     }
 }

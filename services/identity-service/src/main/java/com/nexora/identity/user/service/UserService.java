@@ -5,15 +5,20 @@ import com.nexora.identity.user.domain.User;
 import com.nexora.identity.user.exception.EmailAlreadyRegisteredException;
 import com.nexora.identity.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
@@ -21,7 +26,7 @@ public class UserService {
             String email,
             String firstName,
             String lastName,
-            String passwordHash
+            String rawPassword
     ) {
 
         // 1. Check whether the email already exists
@@ -31,7 +36,10 @@ public class UserService {
             );
         }
 
-        // 2. Create the User entity
+        // 2. Generate password hash using BCrypt
+        String passwordHash = passwordEncoder.encode(rawPassword);
+
+        // 3. Create the User entity
         User user = new User(
                 email,
                 firstName,

@@ -1,24 +1,30 @@
+
 package com.nexora.identity.user.service;
 
 import com.nexora.identity.user.domain.User;
 import com.nexora.identity.user.exception.EmailAlreadyRegisteredException;
 import com.nexora.identity.user.repository.UserRepository;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
-public class UserServiceTest {
+class UserServiceTest {
+
     @Mock
     private UserRepository userRepository;
 
@@ -30,11 +36,13 @@ public class UserServiceTest {
 
         // Arrange
         String email = "newuser@gmail.com";
+        String passwordHash = "$2a$12$exampleHashedPasswordForTesting";
 
         User user = new User(
                 email,
                 "Sandip",
-                "Mondal"
+                "Mondal",
+                passwordHash
         );
 
         when(userRepository.findByEmail(email))
@@ -47,7 +55,8 @@ public class UserServiceTest {
         User result = userService.registerUser(
                 email,
                 "Sandip",
-                "Mondal"
+                "Mondal",
+                passwordHash
         );
 
         // Assert
@@ -55,8 +64,11 @@ public class UserServiceTest {
         assertThat(result.getEmail()).isEqualTo(email);
         assertThat(result.getFirstName()).isEqualTo("Sandip");
         assertThat(result.getLastName()).isEqualTo("Mondal");
+        assertThat(result.getPasswordHash()).isEqualTo(passwordHash);
 
+        // Verify repository interactions
         verify(userRepository).findByEmail(email);
+
         ArgumentCaptor<User> userCaptor =
                 ArgumentCaptor.forClass(User.class);
 
@@ -64,14 +76,10 @@ public class UserServiceTest {
 
         User capturedUser = userCaptor.getValue();
 
-        assertThat(capturedUser.getEmail())
-                .isEqualTo(email);
-
-        assertThat(capturedUser.getFirstName())
-                .isEqualTo("Sandip");
-
-        assertThat(capturedUser.getLastName())
-                .isEqualTo("Mondal");
+        assertThat(capturedUser.getEmail()).isEqualTo(email);
+        assertThat(capturedUser.getFirstName()).isEqualTo("Sandip");
+        assertThat(capturedUser.getLastName()).isEqualTo("Mondal");
+        assertThat(capturedUser.getPasswordHash()).isEqualTo(passwordHash);
     }
 
     @Test
@@ -79,11 +87,13 @@ public class UserServiceTest {
 
         // Arrange
         String email = "existing@gmail.com";
+        String passwordHash = "$2a$12$exampleHashedPasswordForTesting";
 
         User existingUser = new User(
                 email,
                 "Existing",
-                "User"
+                "User",
+                passwordHash
         );
 
         when(userRepository.findByEmail(email))
@@ -94,7 +104,8 @@ public class UserServiceTest {
                 userService.registerUser(
                         email,
                         "Sandip",
-                        "Mondal"
+                        "Mondal",
+                        passwordHash
                 )
         )
                 .isInstanceOf(EmailAlreadyRegisteredException.class)
@@ -103,5 +114,4 @@ public class UserServiceTest {
         // Verify that save was never called
         verify(userRepository, never()).save(any(User.class));
     }
-
 }

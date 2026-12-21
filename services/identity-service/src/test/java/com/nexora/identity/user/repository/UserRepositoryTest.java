@@ -35,14 +35,17 @@ class UserRepositoryTest {
         User user = new User(
                 "nexora.test@gmail.com",
                 "Sandip",
-                "Mondal"
+                "Mondal",
+                "$2a$12$exampleHashedPasswordForTesting"
         );
 
         // Act: Save the user in PostgreSQL
         userRepository.saveAndFlush(user);
 
         // Retrieve the saved user using email
-        var result = userRepository.findByEmail("nexora.test@gmail.com");
+        var result = userRepository.findByEmail(
+                "nexora.test@gmail.com"
+        );
 
         // Assert: Verify the retrieved user
         assertThat(result).isPresent();
@@ -55,5 +58,8 @@ class UserRepositoryTest {
 
         assertThat(result.get().getLastName())
                 .isEqualTo("Mondal");
+
+        assertThat(result.get().getPasswordHash())
+                .isEqualTo("$2a$12$exampleHashedPasswordForTesting");
     }
 }

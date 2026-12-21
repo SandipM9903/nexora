@@ -32,6 +32,9 @@ public class User {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
+    @Column(name = "password_hash", nullable = false, length = 255)
+    private String passwordHash;
+
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified = false;
 
@@ -54,7 +57,12 @@ public class User {
     }
 
     //Your application provides the required values.
-    public User(String email, String firstName, String lastName){
+    public User(
+            String email,
+            String firstName,
+            String lastName,
+            String passwordHash
+    ) {
 
         if (email == null || email.isBlank()) {
             throw new IllegalArgumentException("Email cannot be empty");
@@ -68,9 +76,14 @@ public class User {
             throw new IllegalArgumentException("Last name cannot be empty");
         }
 
+        if (passwordHash == null || passwordHash.isBlank()) {
+            throw new IllegalArgumentException("Password hash cannot be empty");
+        }
+
         this.email = email;
         this.firstName = firstName;
         this.lastName = lastName;
+        this.passwordHash = passwordHash;
     }
 
     public UUID getId() {
@@ -87,6 +100,10 @@ public class User {
 
     public String getLastName() {
         return lastName;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
     }
 
     public boolean isEmailVerified() {

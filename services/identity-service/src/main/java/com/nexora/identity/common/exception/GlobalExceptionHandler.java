@@ -1,48 +1,79 @@
 package com.nexora.identity.common.exception;
 
-import com.nexora.identity.common.dto.ApiErrorResponse;
+import com.nexora.identity.common.response.ApiError;
+import com.nexora.identity.common.response.ApiResponse;
 import com.nexora.identity.user.exception.EmailAlreadyRegisteredException;
+
 import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.Instant;
+import java.util.List;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(EmailAlreadyRegisteredException.class)
+    public ResponseEntity<ApiResponse<Void>> handleEmailAlreadyRegistered(
+            EmailAlreadyRegisteredException ex,
+            HttpServletRequest request
+    ) {
+        ApiResponse<Void> response = new ApiResponse<>(
+                false,
+                ex.getMessage(),
+                null,
+                Instant.now(),
+                List.of()
+        );
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiResponse<Void>> handleValidationException(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request
+    ) {
+        List<ApiError> errors = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(error -> new ApiError(
+                        error.getField(),
+                        error.getDefaultMessage()
+                ))
+                .toList();
+
+        ApiResponse<Void> response = new ApiResponse<>(
+                false,
+                "Validation failed",
+                null,
+                Instant.now(),
+                errors
+        );
+
+        return ResponseEntity.badRequest().body(response);
+    }
+
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiErrorResponse> handleGenericException(
+    public ResponseEntity<ApiResponse<Void>> handleGenericException(
             Exception ex,
             HttpServletRequest request
     ) {
-
-        ApiErrorResponse errorResponse = new ApiErrorResponse(
-                Instant.now(),
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
+        ApiResponse<Void> response = new ApiResponse<>(
+                false,
                 "An unexpected error occurred",
-                request.getRequestURI()
+                null,
+                Instant.now(),
+                List.of()
         );
 
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorResponse);
-    }
-
-    @ExceptionHandler(EmailAlreadyRegisteredException.class)
-    public ResponseEntity<ApiErrorResponse> handleEmailAlreadyRegisteredException
-            (EmailAlreadyRegisteredException ex, HttpServletRequest request) {
-        ApiErrorResponse errorResponse = new ApiErrorResponse
-                (Instant.now(),
-                        HttpStatus.CONFLICT.value(),
-                        HttpStatus.CONFLICT.getReasonPhrase(),
-                        ex.getMessage(),
-                        request.getRequestURI());
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(errorResponse);
+                .body(response);
     }
 }

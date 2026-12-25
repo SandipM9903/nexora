@@ -614,7 +614,7 @@ File: `common/exception/GlobalExceptionHandler.java`
 ``` java
 package com.nexora.identity.common.exception;
 
-import com.nexora.identity.common.dto.ApiErrorResponse;
+import com.nexora.identity.common.response.ApiErrorResponse;
 import com.nexora.identity.user.exception.EmailAlreadyRegisteredException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;

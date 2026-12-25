@@ -1,6 +1,7 @@
-
 package com.nexora.identity.user.service;
 
+import com.nexora.identity.auth.dto.RegisterResponse;
+import com.nexora.identity.auth.mapper.RegisterMapper;
 import com.nexora.identity.user.domain.User;
 import com.nexora.identity.user.exception.EmailAlreadyRegisteredException;
 import com.nexora.identity.user.repository.UserRepository;
@@ -13,16 +14,19 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RegisterMapper registerMapper;
 
     public UserService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            RegisterMapper registerMapper) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.registerMapper = registerMapper;
     }
 
     @Transactional
-    public User registerUser(
+    public RegisterResponse registerUser(
             String email,
             String firstName,
             String lastName,
@@ -47,7 +51,8 @@ public class UserService {
                 passwordHash
         );
 
+        User savedUser = userRepository.saveAndFlush(user);
         // 3. Save the user in PostgreSQL
-        return userRepository.save(user);
+        return registerMapper.toRegisterResponse(savedUser);
     }
 }

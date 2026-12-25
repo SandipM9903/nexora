@@ -1,276 +1,387 @@
+import { useState, type FormEvent } from 'react';
 
 import {
-  Users,
-  Layers3,
-  ChartNoAxesCombined,
-  ArrowRight,
-  Sparkles,
-  Sun,
-  Moon,
+    Users,
+    Layers3,
+    ChartNoAxesCombined,
+    ArrowRight,
+    Sparkles,
+    Sun,
+    Moon,
 } from 'lucide-react';
+
+import axios from 'axios';
+import { registerUser } from '../../services/auth/authService';
 
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import { useTheme } from '../../contexts/ThemeContext';
 
+interface RegisterForm {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    confirmPassword: string;
+}
+
+interface RegisterErrors {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    password?: string;
+    confirmPassword?: string;
+}
+
+const initialForm: RegisterForm = {
+    firstName: '',
+    lastName: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+};
+
 export default function RegisterPage() {
-  const { theme, toggleTheme } = useTheme();
+    const { theme, toggleTheme } = useTheme();
 
-  const handleRegister = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+    const [formData, setFormData] = useState<RegisterForm>(initialForm);
+    const [errors, setErrors] = useState<RegisterErrors>({});
+    const [successMessage, setSuccessMessage] = useState('');
 
-    // API integration will be implemented later.
-    console.log('Registration form submitted');
-  };
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [apiError, setApiError] = useState('');
 
-  return (
-    <main className="min-h-screen bg-[var(--color-background)] lg:grid lg:grid-cols-2">
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = event.target;
 
-      {/* Left Branding Section */}
-      <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden bg-gradient-to-br from-[#171329] via-[#100e1d] to-[#09090f] p-12 lg:flex">
+        setFormData((previous) => ({
+            ...previous,
+            [name]: value,
+        }));
 
-        {/* Background Glow */}
-        <div className="absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-violet-600/20 blur-[100px]" />
+        // Clear the error for the field being edited.
+        setErrors((previous) => ({
+            ...previous,
+            [name]: undefined,
+        }));
 
-        <div className="relative z-10">
+        setSuccessMessage('');
+    };
 
-          {/* Brand Logo */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600">
-              <Sparkles className="text-white" size={25} />
-            </div>
+    const validateForm = (): boolean => {
+        const newErrors: RegisterErrors = {};
 
-            <span className="text-2xl font-bold tracking-wide text-white">
-              NEXORA
-            </span>
-          </div>
+        if (!formData.firstName.trim()) {
+            newErrors.firstName = 'First name is required';
+        }
 
-          {/* Branding Content */}
-          <div className="mt-28 max-w-lg">
+        if (!formData.lastName.trim()) {
+            newErrors.lastName = 'Last name is required';
+        }
 
-            <span className="rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-300">
-              Enterprise Platform
-            </span>
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-            <h1 className="mt-8 text-5xl font-bold leading-tight text-white">
-              Build, Manage and Scale Your Workforce
-            </h1>
+        if (!formData.email.trim()) {
+            newErrors.email = 'Email is required';
+        } else if (!emailPattern.test(formData.email.trim())) {
+            newErrors.email = 'Please enter a valid email address';
+        }
 
-            <p className="mt-6 text-lg leading-8 text-gray-400">
-              A unified multi-tenant platform for projects,
-              people, performance and operations.
-            </p>
+        if (!formData.password) {
+            newErrors.password = 'Password is required';
+        } else if (formData.password.length < 8) {
+            newErrors.password = 'Password must contain at least 8 characters';
+        }
 
-          </div>
+        if (!formData.confirmPassword) {
+            newErrors.confirmPassword = 'Please confirm your password';
+        } else if (formData.password !== formData.confirmPassword) {
+            newErrors.confirmPassword = 'Passwords do not match';
+        }
 
-          {/* Features */}
-          <div className="mt-16 space-y-8">
+        setErrors(newErrors);
 
-            <Feature
-              icon={<Users size={22} />}
-              title="Multi-Tenant Architecture"
-              description="Secure and scalable for multiple organizations."
-            />
+        return Object.keys(newErrors).length === 0;
+    };
 
-            <Feature
-              icon={<Layers3 size={22} />}
-              title="Project & Task Management"
-              description="Plan, track and deliver work with speed."
-            />
 
-            <Feature
-              icon={<ChartNoAxesCombined size={22} />}
-              title="People & Performance"
-              description="Manage teams and drive productivity."
-            />
+    const handleRegister = async (
+        event: FormEvent<HTMLFormElement>
+    ) => {
+        event.preventDefault();
 
-          </div>
-        </div>
+        setSuccessMessage('');
+        setApiError('');
 
-        {/* Footer */}
-        <p className="relative z-10 text-sm text-gray-500">
-          © 2026 NEXORA. All rights reserved.
-        </p>
+        if (!validateForm()) {
+            return;
+        }
 
-      </section>
+        try {
+            setIsSubmitting(true);
 
-      {/* Registration Form Section */}
-      <section className="flex min-h-screen flex-col px-6 py-6 sm:px-10 lg:px-12 lg:py-8">
+            const response = await registerUser({
+                firstName: formData.firstName.trim(),
+                lastName: formData.lastName.trim(),
+                email: formData.email.trim(),
+                password: formData.password,
+                confirmPassword: formData.confirmPassword,
+            });
 
-        {/* Top Bar: Mobile Logo & Theme Switcher */}
-        <div className="mb-8 flex items-center justify-between lg:mb-6 lg:justify-end">
+            if (response.success) {
+                setSuccessMessage(response.message);
+                setFormData(initialForm);
+            }
+        } catch (error) {
+            if (axios.isAxiosError<{ message?: string }>(error)) {
+                setApiError(
+                    error.response?.data?.message ||
+                    'Registration failed. Please try again.'
+                );
+            } else {
+                setApiError('Something went wrong. Please try again.');
+            }
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
-          {/* Mobile Logo */}
-          <div className="flex items-center gap-2 lg:hidden">
-            <Sparkles className="text-violet-500" size={28} />
 
-            <span className="text-2xl font-bold">
-              NEXORA
-            </span>
-          </div>
+    return (
+        <main className="min-h-screen bg-[var(--color-background)] lg:grid lg:grid-cols-2">
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            className="
-              flex items-center gap-2 rounded-lg
-              border border-[var(--color-border)]
-              bg-[var(--color-surface)]
-              px-4 py-2
-              text-sm font-medium
-              text-[var(--color-text-primary)]
-              transition-all duration-200
-              hover:opacity-80
-            "
-          >
-            {theme === 'dark' ? (
-              <Sun size={17} />
-            ) : (
-              <Moon size={17} />
-            )}
+            {/* Left Branding Section */}
+            <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden bg-gradient-to-br from-[#171329] via-[#100e1d] to-[#09090f] p-12 lg:flex">
 
-            {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-          </button>
+                <div className="absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-violet-600/20 blur-[100px]" />
 
-        </div>
+                <div className="relative z-10">
 
-        <div className="flex flex-1 items-center justify-center pb-6 lg:px-4">
-        <div className="w-full max-w-xl">
+                    <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600">
+                            <Sparkles className="text-white" size={25} />
+                        </div>
 
-          {/* Heading */}
-          <div className="mb-10">
+                        <span className="text-2xl font-bold tracking-wide text-white">
+                            NEXORA
+                        </span>
+                    </div>
 
-            <h2 className="text-3xl font-bold tracking-tight">
-              Create your NEXORA account
-            </h2>
+                    <div className="mt-28 max-w-lg">
 
-            <p className="mt-3 text-[var(--color-text-secondary)]">
-              Get started with your organization in minutes.
-            </p>
+                        <span className="rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-300">
+                            Enterprise Platform
+                        </span>
 
-          </div>
+                        <h1 className="mt-8 text-5xl font-bold leading-tight text-white">
+                            Build, Manage and Scale Your Workforce
+                        </h1>
 
-          {/* Registration Form */}
-          <form onSubmit={handleRegister} className="space-y-6">
+                        <p className="mt-6 text-lg leading-8 text-gray-400">
+                            A unified multi-tenant platform for projects,
+                            people, performance and operations.
+                        </p>
 
-            {/* First Name and Last Name */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    </div>
 
-              <Input
-                label="First Name"
-                name="firstName"
-                placeholder="Enter first name"
-                autoComplete="given-name"
-                required
-              />
+                    <div className="mt-16 space-y-8">
 
-              <Input
-                label="Last Name"
-                name="lastName"
-                placeholder="Enter last name"
-                autoComplete="family-name"
-                required
-              />
+                        <Feature
+                            icon={<Users size={22} />}
+                            title="Multi-Tenant Architecture"
+                            description="Secure and scalable for multiple organizations."
+                        />
 
-            </div>
+                        <Feature
+                            icon={<Layers3 size={22} />}
+                            title="Project & Task Management"
+                            description="Plan, track and deliver work with speed."
+                        />
 
-            {/* Email */}
-            <Input
-              label="Work Email"
-              name="email"
-              type="email"
-              placeholder="name@company.com"
-              autoComplete="email"
-              required
-            />
+                        <Feature
+                            icon={<ChartNoAxesCombined size={22} />}
+                            title="People & Performance"
+                            description="Manage teams and drive productivity."
+                        />
 
-            {/* Password */}
-            <Input
-              label="Password"
-              name="password"
-              type="password"
-              placeholder="Create a password"
-              autoComplete="new-password"
-              minLength={8}
-              required
-              hint="Use at least 8 characters."
-            />
+                    </div>
+                </div>
 
-            {/* Confirm Password */}
-            <Input
-              label="Confirm Password"
-              name="confirmPassword"
-              type="password"
-              placeholder="Confirm your password"
-              autoComplete="new-password"
-              required
-            />
+                <p className="relative z-10 text-sm text-gray-500">
+                    © 2026 NEXORA. All rights reserved.
+                </p>
 
-            {/* Submit */}
-            <Button type="submit" fullWidth>
-              Create Account
-              <ArrowRight size={18} />
-            </Button>
+            </section>
 
-          </form>
+            {/* Registration Form Section */}
+            <section className="flex min-h-screen items-center justify-center px-6 py-12 sm:px-10 lg:px-16">
 
-          {/* Login Link */}
-          <p className="mt-8 text-center text-sm text-[var(--color-text-secondary)]">
+                <div className="w-full max-w-xl">
 
-            Already have an account?{' '}
+                    {/* Theme Switcher */}
+                    <div className="mb-8 flex justify-end">
 
-            <a
-              href="/login"
-              className="font-semibold text-violet-500 hover:text-violet-400"
-            >
-              Sign in
-            </a>
+                        <button
+                            type="button"
+                            onClick={toggleTheme}
+                            className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-[var(--color-text-primary)] transition-all duration-200 hover:border-violet-500 hover:text-violet-500"
+                        >
+                            {theme === 'dark' ? (
+                                <Sun size={17} />
+                            ) : (
+                                <Moon size={17} />
+                            )}
 
-          </p>
+                            {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                        </button>
 
-          {/* Legal Footer */}
-          <p className="mt-10 text-center text-xs text-[var(--color-text-muted)]">
-            By creating an account, you agree to our Terms of Service
-            and Privacy Policy.
-          </p>
+                    </div>
 
-        </div>
-        </div>
-      </section>
+                    {/* Mobile Logo */}
+                    <div className="mb-8 flex items-center gap-2 lg:hidden">
+                        <Sparkles className="text-violet-500" size={28} />
+                        <span className="text-2xl font-bold">NEXORA</span>
+                    </div>
 
-    </main>
-  );
+                    {/* Heading */}
+                    <div className="mb-10">
+
+                        <h2 className="text-3xl font-bold tracking-tight">
+                            Create your NEXORA account
+                        </h2>
+
+                        <p className="mt-3 text-[var(--color-text-secondary)]">
+                            Get started with your organization in minutes.
+                        </p>
+
+                    </div>
+
+                    {/* Registration Form */}
+                    <form onSubmit={handleRegister} noValidate className="space-y-6">
+
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+                            <Input
+                                label="First Name"
+                                name="firstName"
+                                placeholder="Enter first name"
+                                autoComplete="given-name"
+                                value={formData.firstName}
+                                onChange={handleChange}
+                                error={errors.firstName}
+                            />
+
+                            <Input
+                                label="Last Name"
+                                name="lastName"
+                                placeholder="Enter last name"
+                                autoComplete="family-name"
+                                value={formData.lastName}
+                                onChange={handleChange}
+                                error={errors.lastName}
+                            />
+
+                        </div>
+
+                        <Input
+                            label="Work Email"
+                            name="email"
+                            type="email"
+                            placeholder="name@company.com"
+                            autoComplete="email"
+                            value={formData.email}
+                            onChange={handleChange}
+                            error={errors.email}
+                        />
+
+                        <Input
+                            label="Password"
+                            name="password"
+                            type="password"
+                            placeholder="Create a password"
+                            autoComplete="new-password"
+                            value={formData.password}
+                            onChange={handleChange}
+                            error={errors.password}
+                            hint="Use at least 8 characters."
+                        />
+
+                        <Input
+                            label="Confirm Password"
+                            name="confirmPassword"
+                            type="password"
+                            placeholder="Confirm your password"
+                            autoComplete="new-password"
+                            value={formData.confirmPassword}
+                            onChange={handleChange}
+                            error={errors.confirmPassword}
+                        />
+
+                        {/* Success Message */}
+                        {successMessage && (
+                            <div
+                                role="status"
+                                className="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-500"
+                            >
+                                {successMessage}
+                            </div>
+                        )}
+
+                        <Button type="submit" fullWidth>
+                            Create Account
+                            <ArrowRight size={18} />
+                        </Button>
+
+                    </form>
+
+                    {/* Login Link */}
+                    <p className="mt-8 text-center text-sm text-[var(--color-text-secondary)]">
+                        Already have an account?{' '}
+                        <a
+                            href="/login"
+                            className="font-semibold text-violet-500 hover:text-violet-400"
+                        >
+                            Sign in
+                        </a>
+                    </p>
+
+                    {/* Legal Footer */}
+                    <p className="mt-10 text-center text-xs text-[var(--color-text-muted)]">
+                        By creating an account, you agree to our Terms of Service
+                        and Privacy Policy.
+                    </p>
+
+                </div>
+            </section>
+
+        </main>
+    );
 }
 
 interface FeatureProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
+    icon: React.ReactNode;
+    title: string;
+    description: string;
 }
 
-function Feature({
-  icon,
-  title,
-  description,
-}: FeatureProps) {
-  return (
-    <div className="flex items-center gap-5">
+function Feature({ icon, title, description }: FeatureProps) {
+    return (
+        <div className="flex items-center gap-5">
 
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-violet-500/20 bg-violet-500/10 text-violet-400">
-        {icon}
-      </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-violet-500/20 bg-violet-500/10 text-violet-400">
+                {icon}
+            </div>
 
-      <div>
-        <h3 className="font-semibold text-white">
-          {title}
-        </h3>
+            <div>
+                <h3 className="font-semibold text-white">
+                    {title}
+                </h3>
 
-        <p className="mt-1 text-sm text-gray-400">
-          {description}
-        </p>
-      </div>
+                <p className="mt-1 text-sm text-gray-400">
+                    {description}
+                </p>
+            </div>
 
-    </div>
-  );
+        </div>
+    );
 }

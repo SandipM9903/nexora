@@ -2,6 +2,9 @@ server:
   port: 8080
 
 spring:
+  application:
+    name: nexora-api-gateway
+
   cloud:
     gateway:
       server:
@@ -11,8 +14,22 @@ spring:
               uri: lb://NEXORA-IDENTITY-SERVICE
               predicates:
                 - Path=/api/v1/auth/**
-  application:
-    name: nexora-api-gateway
+
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - "http://localhost:5173"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:
+                  - "*"
+                allowCredentials: false
 
 eureka:
   client:

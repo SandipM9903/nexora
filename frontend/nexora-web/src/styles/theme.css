@@ -1,0 +1,47 @@
+
+/* NEXORA Design Tokens */
+
+:root {
+  font-family: Inter, system-ui, sans-serif;
+
+  /* Brand */
+  --color-primary: #8b5cf6;
+  --color-primary-hover: #7c3aed;
+  --color-primary-soft: #a78bfa;
+
+  /* Status */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+}
+
+/* Dark Theme */
+:root,
+[data-theme="dark"] {
+  --color-background: #09090f;
+  --color-surface: #11111b;
+  --color-surface-elevated: #191927;
+  --color-border: #29293b;
+
+  --color-text-primary: #f4f4f8;
+  --color-text-secondary: #a1a1b5;
+  --color-text-muted: #717187;
+}
+
+/* Light Theme */
+[data-theme="light"] {
+  --color-background: #f7f7fb;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #f0eff6;
+  --color-border: #e3e1eb;
+
+  --color-text-primary: #171522;
+  --color-text-secondary: #656276;
+  --color-text-muted: #9290a0;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  transition: background-color 200ms ease, color 200ms ease;
+}

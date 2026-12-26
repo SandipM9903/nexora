@@ -1,3 +1,4 @@
+
 package com.nexora.identity.user.domain;
 
 import jakarta.persistence.Column;
@@ -40,7 +41,8 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "account_status", nullable = false, length = 30)
-    private AccountStatus accountStatus = AccountStatus.PENDING_VERIFICATION;
+    private AccountStatus accountStatus =
+            AccountStatus.PENDING_VERIFICATION;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -50,13 +52,11 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-
-    //Hibernate creates the object and populates its fields from PostgreSQL.
+    // Required by JPA
     protected User() {
-        // Required by JPA
     }
 
-    //Your application provides the required values.
+    // Application constructor
     public User(
             String email,
             String firstName,
@@ -84,6 +84,12 @@ public class User {
         this.firstName = firstName;
         this.lastName = lastName;
         this.passwordHash = passwordHash;
+    }
+
+    // Activate account after successful email verification
+    public void activateAccount() {
+        this.emailVerified = true;
+        this.accountStatus = AccountStatus.ACTIVE;
     }
 
     public UUID getId() {

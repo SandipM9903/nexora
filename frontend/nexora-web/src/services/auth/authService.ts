@@ -1,4 +1,3 @@
-
 import apiClient from '../api/apiClient';
 
 export interface RegisterRequest {
@@ -9,13 +8,23 @@ export interface RegisterRequest {
   confirmPassword: string;
 }
 
-export interface RegisterResponse {
+export interface RegisteredUser {
   id: string;
   email: string;
   firstName: string;
   lastName: string;
   accountStatus: string;
   createdAt: string;
+}
+
+export interface RegistrationResult {
+  user: RegisteredUser;
+  sessionToken: string;
+}
+
+export interface VerifyEmailRequest {
+  sessionToken: string;
+  otp: string;
 }
 
 export interface ApiResponse<T> {
@@ -31,9 +40,22 @@ export interface ApiResponse<T> {
 
 export const registerUser = async (
   request: RegisterRequest
-): Promise<ApiResponse<RegisterResponse>> => {
-  const response = await apiClient.post<ApiResponse<RegisterResponse>>(
+): Promise<ApiResponse<RegistrationResult>> => {
+
+  const response = await apiClient.post<ApiResponse<RegistrationResult>>(
     '/api/v1/auth/register',
+    request
+  );
+
+  return response.data;
+};
+
+export const verifyEmail = async (
+  request: VerifyEmailRequest
+): Promise<ApiResponse<string>> => {
+
+  const response = await apiClient.post<ApiResponse<string>>(
+    '/api/v1/auth/verify-email',
     request
   );
 

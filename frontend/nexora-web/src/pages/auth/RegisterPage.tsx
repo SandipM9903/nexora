@@ -9,6 +9,7 @@ import {
     Sun,
     Moon,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import axios from 'axios';
 import { registerUser } from '../../services/auth/authService';
@@ -50,6 +51,8 @@ export default function RegisterPage() {
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [apiError, setApiError] = useState('');
+
+    const navigate = useNavigate();
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = event.target;
@@ -129,8 +132,12 @@ export default function RegisterPage() {
             });
 
             if (response.success) {
-                setSuccessMessage(response.message);
-                setFormData(initialForm);
+                navigate('/verify-email', {
+                    state: {
+                        sessionToken: response.data.sessionToken,
+                        email: response.data.user.email
+                    }
+                });
             }
         } catch (error) {
             if (axios.isAxiosError<{ message?: string }>(error)) {

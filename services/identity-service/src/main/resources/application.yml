@@ -4,6 +4,7 @@ server:
 spring:
   application:
     name: nexora-identity-service
+
   mail:
     host: smtp.gmail.com
     port: 587
@@ -16,6 +17,7 @@ spring:
           starttls:
             enable: true
             required: true
+
   datasource:
     url: jdbc:postgresql://localhost:5432/nexora_identity
     username: ${DB_USERNAME}
@@ -25,6 +27,12 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+nexora:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+      access-token-expiration: 900000
 
 eureka:
   client:

@@ -4,6 +4,7 @@ import com.nexora.identity.common.response.ApiError;
 import com.nexora.identity.common.response.ApiResponse;
 import com.nexora.identity.user.exception.EmailAlreadyRegisteredException;
 
+import com.nexora.identity.user.exception.InvalidCredentialsException;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
@@ -76,4 +77,23 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(response);
     }
+
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidCredentials(
+            InvalidCredentialsException ex
+    ) {
+        ApiResponse<Void> response = new ApiResponse<>(
+                false,
+                ex.getMessage(),
+                null,
+                Instant.now(),
+                List.of()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(response);
+    }
+
 }
